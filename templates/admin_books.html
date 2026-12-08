@@ -1,0 +1,104 @@
+{% extends 'base.html' %}
+
+{% block title %}Manage Catalog — Comilla University Library{% endblock %}
+
+{% block content %}
+<div class="container py-2">
+    <!-- Header -->
+    <div class="d-flex flex-column flex-md-row justify-content-between align-items-md-center gap-3 mb-4">
+        <div>
+            <h2 class="text-white fw-bold mb-1">Catalog Inventory</h2>
+            <p class="text-muted small mb-0">Manage book holdings across Comilla University Library</p>
+        </div>
+        <a href="{{ url_for('add_book') }}" class="btn btn-primary-gradient">
+            <i class="bi bi-plus-lg me-1"></i> Add New Book
+        </a>
+    </div>
+
+    <!-- Search Bar -->
+    <div class="glass-card p-3 mb-4">
+        <form method="GET" action="{{ url_for('admin_books') }}" class="row g-2 align-items-center">
+            <div class="col-md-10">
+                <div class="input-group">
+                    <span class="input-group-text bg-transparent border-secondary text-muted">
+                        <i class="bi bi-search"></i>
+                    </span>
+                    <input type="text" class="form-control form-control-glass border-secondary" name="q" value="{{ q }}" placeholder="Filter by title, author, or ISBN...">
+                </div>
+            </div>
+            <div class="col-md-2 d-flex gap-2">
+                <button type="submit" class="btn btn-primary-gradient w-100 justify-content-center">Search</button>
+                {% if q %}
+                    <a href="{{ url_for('admin_books') }}" class="btn btn-outline-glass"><i class="bi bi-x-lg"></i></a>
+                {% endif %}
+            </div>
+        </form>
+    </div>
+
+    <!-- Books Table -->
+    <div class="glass-card p-4">
+        <div class="d-flex justify-content-between align-items-center mb-3">
+            <span class="text-muted small">Total Cataloged: <strong class="text-white">{{ books|length }}</strong> books</span>
+        </div>
+
+        {% if books %}
+            <div class="table-responsive">
+                <table class="table table-glass align-middle mb-0">
+                    <thead>
+                        <tr>
+                            <th>Book Title &amp; Author</th>
+                            <th>ISBN</th>
+                            <th>Department / Category</th>
+                            <th>Copies (Avail / Total)</th>
+                            <th class="text-end">Actions</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for book in books %}
+                            <tr>
+                                <td>
+                                    <div class="text-white fw-bold">
+                                        <a href="{{ url_for('book_detail', book_id=book.id) }}" class="text-white text-decoration-none">
+                                            {{ book.title }}
+                                        </a>
+                                    </div>
+                                    <div class="text-muted small">{{ book.author }}</div>
+                                </td>
+                                <td class="font-monospace small text-muted">{{ book.isbn }}</td>
+                                <td>
+                                    <span class="badge bg-secondary-subtle text-light border border-secondary">{{ book.genre or 'General' }}</span>
+                                </td>
+                                <td>
+                                    <span class="font-monospace fw-bold {% if book.copies_available > 0 %}text-success{% else %}text-danger{% endif %}">
+                                        {{ book.copies_available }}
+                                    </span>
+                                    <span class="text-muted small">/ {{ book.total_copies }}</span>
+                                </td>
+                                <td class="text-end">
+                                    <div class="d-inline-flex gap-1">
+                                        <a href="{{ url_for('book_detail', book_id=book.id) }}" class="btn btn-sm btn-outline-glass" title="View Detail">
+                                            <i class="bi bi-eye"></i>
+                                        </a>
+                                        <a href="{{ url_for('edit_book', book_id=book.id) }}" class="btn btn-sm btn-outline-info" title="Edit Metadata">
+                                            <i class="bi bi-pencil"></i>
+                                        </a>
+                                        <form method="POST" action="{{ url_for('delete_book', book_id=book.id) }}" onsubmit="return confirm('Permanently remove {{ book.title }}?');" class="d-inline">
+                                            <button type="submit" class="btn btn-sm btn-outline-danger" title="Delete">
+                                                <i class="bi bi-trash"></i>
+                                            </button>
+                                        </form>
+                                    </div>
+                                </td>
+                            </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        {% else %}
+            <div class="text-center p-4 text-muted">
+                <p class="mb-0">No books found in inventory.</p>
+            </div>
+        {% endif %}
+    </div>
+</div>
+{% endblock %}

@@ -1,0 +1,76 @@
+{% extends 'base.html' %}
+
+{% block title %}Register Student Account — Comilla University Library{% endblock %}
+
+{% block content %}
+<div class="container py-4">
+    <div class="row justify-content-center">
+        <div class="col-md-6 col-lg-5">
+            <div class="glass-card p-4 p-md-5">
+                <div class="text-center mb-4">
+                    <div class="brand-icon-box mx-auto mb-3" style="width: 48px; height: 48px; font-size: 1.5rem;">
+                        <i class="bi bi-person-plus"></i>
+                    </div>
+                    <h2 class="text-white fw-bold mb-1">Student Registration</h2>
+                    <p class="text-muted small">Create your Comilla University Library account to borrow books</p>
+                </div>
+
+                <form method="POST" action="{{ url_for('register') }}">
+                    <div class="mb-3">
+                        <label for="name" class="form-label text-muted small fw-semibold">Full Name</label>
+                        <div class="input-group">
+                            <span class="input-group-text bg-transparent border-secondary text-muted">
+                                <i class="bi bi-person"></i>
+                            </span>
+                            <input type="text" class="form-control form-control-glass border-secondary" id="name" name="name" placeholder="Enter your full name" required autofocus>
+                        </div>
+                    </div>
+
+                    <div class="mb-3">
+                        <label for="email" class="form-label text-muted small fw-semibold">Email Address</label>
+                        <div class="input-group">
+                            <span class="input-group-text bg-transparent border-secondary text-muted">
+                                <i class="bi bi-envelope"></i>
+                            </span>
+                            <input type="email" class="form-control form-control-glass border-secondary" id="email" name="email" placeholder="Enter an email address" required>
+                        </div>
+                    </div>
+
+                    <div class="mb-3">
+                        <label for="student_id" class="form-label text-muted small fw-semibold">Student ID</label>
+                        <div class="input-group">
+                            <span class="input-group-text bg-transparent border-secondary text-muted">
+                                <i class="bi bi-card-heading"></i>
+                            </span>
+                            <input type="text" class="form-control form-control-glass border-secondary" id="student_id" name="student_id" placeholder="Enter your Student ID">
+                        </div>
+                    </div>
+
+                    <div class="mb-4">
+                        <label for="password" class="form-label text-muted small fw-semibold">Choose Password</label>
+                        <div class="input-group">
+                            <span class="input-group-text bg-transparent border-secondary text-muted">
+                                <i class="bi bi-lock"></i>
+                            </span>
+                            <input type="password" class="form-control form-control-glass border-secondary" id="password" name="password" placeholder="At least 6 characters" required>
+                        </div>
+                    </div>
+
+                    <button type="submit" class="btn btn-primary-gradient w-100 justify-content-center py-2 mb-3">
+                        Complete Registration <i class="bi bi-arrow-right ms-1"></i>
+                    </button>
+                </form>
+
+                <div class="text-center mt-3 pt-3 border-top border-secondary">
+                    <p class="text-muted small mb-1">
+                        Already have an account? <a href="{{ url_for('login') }}" class="text-primary fw-semibold">Sign In here</a>
+                    </p>
+                    <p class="text-subtle small mb-0">
+                        Admin and Librarian accounts do not register here.
+                    </p>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

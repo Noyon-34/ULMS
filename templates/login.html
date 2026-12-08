@@ -1,0 +1,169 @@
+{% extends 'base.html' %}
+
+{% block title %}Sign In — Comilla University Library{% endblock %}
+
+{% block content %}
+{% set active_role = selected_role if selected_role in ['student', 'librarian', 'admin'] else 'student' %}
+<div class="container py-4">
+    <div class="row justify-content-center">
+        <div class="col-md-6 col-lg-5">
+            <div class="glass-card p-4 p-md-5">
+                <div class="text-center mb-4">
+                    <div class="brand-icon-box mx-auto mb-3" style="width: 48px; height: 48px; font-size: 1.5rem;">
+                        <i class="bi bi-shield-lock"></i>
+                    </div>
+                    <h2 class="text-white fw-bold mb-1">Library Sign In</h2>
+                    <p class="text-muted small mb-0">Select your account type to sign in</p>
+                </div>
+
+                <!-- Role Selector Tabs -->
+                <div class="nav nav-pills nav-fill gap-2 p-1 mb-4 rounded-3" style="background: rgba(15, 23, 42, 0.7); border: 1px solid var(--border-subtle);" id="loginRoleTabs" role="tablist">
+                    <button type="button" class="nav-link py-2 small fw-semibold {% if active_role == 'student' %}active{% endif %}" data-role="student">
+                        <i class="bi bi-mortarboard me-1"></i> Student
+                    </button>
+                    <button type="button" class="nav-link py-2 small fw-semibold {% if active_role == 'librarian' %}active{% endif %}" data-role="librarian">
+                        <i class="bi bi-book-half me-1"></i> Librarian
+                    </button>
+                    <button type="button" class="nav-link py-2 small fw-semibold {% if active_role == 'admin' %}active{% endif %}" data-role="admin">
+                        <i class="bi bi-shield-shaded me-1"></i> Admin
+                    </button>
+                </div>
+
+                <form method="POST" action="{{ url_for('login', next=request.args.get('next')) }}">
+                    <input type="hidden" name="login_role" id="loginRoleInput" value="{{ active_role }}">
+
+                    <div class="mb-3">
+                        <label for="email" id="loginEmailLabel" class="form-label text-muted small fw-semibold">
+                            {% if active_role == 'admin' %}
+                                Admin Email Address
+                            {% elif active_role == 'librarian' %}
+                                Librarian Email Address
+                            {% else %}
+                                Email Address or Student ID
+                            {% endif %}
+                        </label>
+                        <div class="input-group">
+                            <span class="input-group-text bg-transparent border-secondary text-muted">
+                                <i class="bi bi-person-badge"></i>
+                            </span>
+                            <input
+                                type="text"
+                                class="form-control form-control-glass border-secondary"
+                                id="email"
+                                name="email"
+                                placeholder="{% if active_role == 'student' %}Enter an email address or Student ID{% else %}Enter an email address{% endif %}"
+                                required
+                                autofocus
+                            >
+                        </div>
+                    </div>
+
+                    <div class="mb-3">
+                        <div class="d-flex justify-content-between align-items-center mb-1">
+                            <label for="password" class="form-label text-muted small fw-semibold mb-0">Password</label>
+                        </div>
+                        <div class="input-group">
+                            <span class="input-group-text bg-transparent border-secondary text-muted">
+                                <i class="bi bi-lock"></i>
+                            </span>
+                            <input type="password" class="form-control form-control-glass border-secondary" id="password" name="password" placeholder="••••••••" required>
+                        </div>
+                    </div>
+
+                    <div class="form-check mb-4">
+                        <input class="form-check-input bg-dark border-secondary" type="checkbox" id="remember" name="remember" value="1">
+                        <label class="form-check-label text-muted small" for="remember">
+                            Remember my session
+                        </label>
+                    </div>
+
+                    <button type="submit" id="loginSubmitBtn" class="btn btn-primary-gradient w-100 justify-content-center py-2 mb-3">
+                        {% if active_role == 'admin' %}
+                            Sign In as Admin
+                        {% elif active_role == 'librarian' %}
+                            Sign In as Librarian
+                        {% else %}
+                            Sign In as Student
+                        {% endif %}
+                        <i class="bi bi-arrow-right ms-1"></i>
+                    </button>
+                </form>
+
+                <!-- Role-Specific Notice -->
+                <div class="pt-3 border-top border-secondary text-center">
+                    <div id="studentRoleFooter" class="{% if active_role != 'student' %}d-none{% endif %}">
+                        <p class="text-muted small mb-0">
+                            New student? <a href="{{ url_for('register') }}" class="text-primary fw-semibold">Register a student account</a>
+                        </p>
+                    </div>
+                    <div id="librarianRoleFooter" class="{% if active_role != 'librarian' %}d-none{% endif %}">
+                        <p class="text-muted small mb-0">
+                            <i class="bi bi-info-circle text-info me-1"></i>
+                            Librarians do not self-register. Accounts are created by the Admin.
+                        </p>
+                    </div>
+                    <div id="adminRoleFooter" class="{% if active_role != 'admin' %}d-none{% endif %}">
+                        <p class="text-muted small mb-0">
+                            <i class="bi bi-shield-check text-danger me-1"></i>
+                            Single system administrator portal (no registration required).
+                        </p>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+document.addEventListener('DOMContentLoaded', () => {
+    const tabs = document.querySelectorAll('#loginRoleTabs [data-role]');
+    const roleInput = document.getElementById('loginRoleInput');
+    const emailLabel = document.getElementById('loginEmailLabel');
+    const emailInput = document.getElementById('email');
+    const submitBtn = document.getElementById('loginSubmitBtn');
+    const footers = {
+        student: document.getElementById('studentRoleFooter'),
+        librarian: document.getElementById('librarianRoleFooter'),
+        admin: document.getElementById('adminRoleFooter')
+    };
+
+    const roleConfig = {
+        student: {
+            label: 'Email Address or Student ID',
+            placeholder: 'Enter an email address or Student ID',
+            btnText: 'Sign In as Student'
+        },
+        librarian: {
+            label: 'Librarian Email Address',
+            placeholder: 'Enter an email address',
+            btnText: 'Sign In as Librarian'
+        },
+        admin: {
+            label: 'Admin Email Address',
+            placeholder: 'Enter an email address',
+            btnText: 'Sign In as Admin'
+        }
+    };
+
+    tabs.forEach(tab => {
+        tab.addEventListener('click', () => {
+            const role = tab.getAttribute('data-role');
+            tabs.forEach(t => t.classList.remove('active'));
+            tab.classList.add('active');
+
+            roleInput.value = role;
+            emailLabel.textContent = roleConfig[role].label;
+            emailInput.placeholder = roleConfig[role].placeholder;
+            submitBtn.innerHTML = `${roleConfig[role].btnText} <i class="bi bi-arrow-right ms-1"></i>`;
+
+            Object.keys(footers).forEach(k => {
+                footers[k].classList.toggle('d-none', k !== role);
+            });
+            emailInput.focus();
+        });
+    });
+});
+</script>
+{% endblock %}

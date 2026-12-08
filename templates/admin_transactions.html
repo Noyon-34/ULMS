@@ -1,0 +1,136 @@
+{% extends 'base.html' %}
+
+{% block title %}Circulation Log — Comilla University Library{% endblock %}
+
+{% block content %}
+<div class="container py-2">
+    <!-- Header -->
+    <div class="d-flex flex-column flex-md-row justify-content-between align-items-md-center gap-3 mb-4">
+        <div>
+            <h2 class="text-white fw-bold mb-1">Circulation Log</h2>
+            <p class="text-muted small mb-0">Record of all borrowing, returning, and overdue events</p>
+        </div>
+        <a href="{{ url_for('admin_dashboard') }}" class="btn btn-outline-glass">
+            <i class="bi bi-speedometer2 me-1"></i> Dashboard Overview
+        </a>
+    </div>
+
+    <!-- Filter Toolbar -->
+    <div class="glass-card p-3 mb-4">
+        <form method="GET" action="{{ url_for('admin_transactions') }}" class="row g-3 align-items-center">
+            <div class="col-md-7">
+                <div class="input-group">
+                    <span class="input-group-text bg-transparent border-secondary text-muted">
+                        <i class="bi bi-search"></i>
+                    </span>
+                    <input type="text" class="form-control form-control-glass border-secondary" name="q" value="{{ search }}" placeholder="Filter by scholar name, email, or book title...">
+                </div>
+            </div>
+
+            <div class="col-md-3">
+                <select class="form-select form-select-glass border-secondary" name="status" onchange="this.form.submit()">
+                    <option value="all" {% if status_filter == 'all' %}selected{% endif %}>All Transaction States</option>
+                    <option value="issued" {% if status_filter == 'issued' %}selected{% endif %}>Currently Issued (Active)</option>
+                    <option value="overdue" {% if status_filter == 'overdue' %}selected{% endif %}>Overdue Loans</option>
+                    <option value="returned" {% if status_filter == 'returned' %}selected{% endif %}>Returned History</option>
+                </select>
+            </div>
+
+            <div class="col-md-2 d-flex gap-2">
+                <button type="submit" class="btn btn-primary-gradient w-100 justify-content-center">Apply</button>
+                {% if search or status_filter != 'all' %}
+                    <a href="{{ url_for('admin_transactions') }}" class="btn btn-outline-glass" title="Reset"><i class="bi bi-x-lg"></i></a>
+                {% endif %}
+            </div>
+        </form>
+    </div>
+
+    <!-- Transactions Table -->
+    <div class="glass-card p-4">
+        <div class="d-flex justify-content-between align-items-center mb-3">
+            <span class="text-muted small">Recorded Entries: <strong class="text-white">{{ transactions|length }}</strong></span>
+        </div>
+
+        {% if transactions %}
+            <div class="table-responsive">
+                <table class="table table-glass align-middle mb-0">
+                    <thead>
+                        <tr>
+                            <th>#ID</th>
+                            <th>Scholar / Borrower</th>
+                            <th>Book Title</th>
+                            <th>Issue Date</th>
+                            <th>Due Date</th>
+                            <th>Status</th>
+                            <th>Fine Assessed</th>
+                            <th class="text-end">Actions</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for tx in transactions %}
+                            {% set fine = tx.calculate_fine(now) %}
+                            {% set is_late = (now > tx.due_date) if tx.status != 'returned' else False %}
+                            <tr>
+                                <td class="font-monospace text-muted small">#{{ tx.id }}</td>
+                                <td>
+                                    <div class="text-white fw-bold">{{ tx.user.name }}</div>
+                                    <div class="text-muted small font-monospace">{{ tx.user.email }}</div>
+                                </td>
+                                <td>
+                                    <a href="{{ url_for('book_detail', book_id=tx.book.id) }}" class="text-white text-decoration-none fw-semibold">
+                                        {{ tx.book.title }}
+                                    </a>
+                                    <div class="text-muted small">ISBN: {{ tx.book.isbn }}</div>
+                                </td>
+                                <td class="font-monospace text-muted small">{{ tx.issue_date.strftime('%b %d, %Y') }}</td>
+                                <td class="font-monospace small {% if is_late %}text-danger fw-bold{% else %}text-muted{% endif %}">
+                                    {{ tx.due_date.strftime('%b %d, %Y') }}
+                                </td>
+                                <td>
+                                    {% if tx.status == 'returned' %}
+                                        <span class="badge bg-success-subtle text-success border border-success-subtle">Returned</span>
+                                    {% elif is_late or tx.status == 'overdue' %}
+                                        <span class="badge badge-status-overdue">Overdue</span>
+                                    {% else %}
+                                        <span class="badge badge-status-available">Active Loan</span>
+                                    {% endif %}
+                                </td>
+                                <td class="font-monospace small">
+                                    {% if tx.status == 'returned' %}
+                                        {% if tx.fine_amount > 0 %}
+                                            <span class="text-warning">{{ tx.fine_amount|currency }}</span>
+                                        {% else %}
+                                            <span class="text-success">$0.00</span>
+                                        {% endif %}
+                                    {% else %}
+                                        {% if fine > 0 %}
+                                            <span class="text-danger fw-bold">{{ fine|currency }}</span>
+                                        {% else %}
+                                            <span class="text-muted">$0.00</span>
+                                        {% endif %}
+                                    {% endif %}
+                                </td>
+                                <td class="text-end">
+                                    {% if tx.status != 'returned' %}
+                                        <form method="POST" action="{{ url_for('return_book', transaction_id=tx.id) }}" class="d-inline">
+                                            <button type="submit" class="btn btn-sm btn-outline-glass">
+                                                Return
+                                            </button>
+                                        </form>
+                                    {% else %}
+                                        <span class="text-muted small font-monospace">Closed</span>
+                                    {% endif %}
+                                </td>
+                            </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        {% else %}
+            <div class="text-center p-4 text-muted">
+                <p class="mb-0">No transactions found matching your criteria.</p>
+            </div>
+        {% endif %}
+    </div>
+</div>
+{% endblock %}

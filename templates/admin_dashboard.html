@@ -1,0 +1,251 @@
+{% extends 'base.html' %}
+
+{% block title %}Dashboard — Comilla University Library{% endblock %}
+
+{% block content %}
+<div class="container py-2">
+    <!-- Header -->
+    <div class="d-flex flex-column flex-md-row justify-content-between align-items-md-center gap-3 mb-4">
+        <div>
+            <div class="d-flex align-items-center gap-2 mb-1">
+                <h2 class="text-white fw-bold mb-0">Library Operations</h2>
+                <span class="badge bg-primary-subtle text-primary border border-primary-subtle">Admin Portal</span>
+            </div>
+            <p class="text-muted small mb-0">Circulation metrics and catalog overview</p>
+        </div>
+        <div class="d-flex gap-2">
+            <a href="{{ url_for('add_book') }}" class="btn btn-primary-gradient">
+                <i class="bi bi-plus-circle me-1"></i> Add Book
+            </a>
+            <a href="{{ url_for('admin_transactions') }}" class="btn btn-outline-glass">
+                <i class="bi bi-arrow-left-right me-1"></i> All Transactions
+            </a>
+        </div>
+    </div>
+
+    <!-- Operations KPI Cards -->
+    <div class="row g-3 mb-4">
+        <div class="col-6 col-lg-2">
+            <div class="glass-card p-3 text-center">
+                <span class="text-muted small d-block mb-1">Total Titles</span>
+                <span class="kpi-number text-white">{{ stats.total_books }}</span>
+            </div>
+        </div>
+        <div class="col-6 col-lg-2">
+            <div class="glass-card p-3 text-center">
+                <span class="text-muted small d-block mb-1">Total Volumes</span>
+                <span class="kpi-number text-info">{{ stats.total_copies }}</span>
+            </div>
+        </div>
+        <div class="col-6 col-lg-2">
+            <div class="glass-card p-3 text-center">
+                <span class="text-muted small d-block mb-1">Active Loans</span>
+                <span class="kpi-number text-warning">{{ stats.active_loans }}</span>
+            </div>
+        </div>
+        <div class="col-6 col-lg-2">
+            <div class="glass-card p-3 text-center">
+                <span class="text-muted small d-block mb-1">Overdue Loans</span>
+                <span class="kpi-number text-danger">{{ stats.overdue_count }}</span>
+            </div>
+        </div>
+        <div class="col-6 col-lg-2">
+            <div class="glass-card p-3 text-center">
+                <span class="text-muted small d-block mb-1">Enrolled Users</span>
+                <span class="kpi-number text-success">{{ stats.total_users }}</span>
+            </div>
+        </div>
+        <div class="col-6 col-lg-2">
+            <div class="glass-card p-3 text-center">
+                <span class="text-muted small d-block mb-1">Fines Collected</span>
+                <span class="kpi-number text-white">{{ stats.fines_collected|currency }}</span>
+            </div>
+        </div>
+    </div>
+
+    <!-- Analytics Row: Most Borrowed Leaderboard & Genre Distribution Chart -->
+    <div class="row g-4 mb-4">
+        <!-- Most Borrowed Report -->
+        <div class="col-lg-7">
+            <div class="glass-card p-4 h-100">
+                <div class="d-flex justify-content-between align-items-center mb-3">
+                    <h5 class="text-white fw-bold mb-0">
+                        <i class="bi bi-trophy-fill text-warning me-2"></i> Most-Borrowed Books Leaderboard
+                    </h5>
+                    <span class="badge bg-secondary-subtle text-light border border-secondary">All-Time Top Circulation</span>
+                </div>
+
+                {% if most_borrowed %}
+                    <div class="table-responsive">
+                        <table class="table table-glass align-middle mb-0">
+                            <thead>
+                                <tr>
+                                    <th>Rank</th>
+                                    <th>Book Title</th>
+                                    <th>Department</th>
+                                    <th class="text-end">Times Borrowed</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                {% for book, borrow_count in most_borrowed %}
+                                    <tr>
+                                        <td>
+                                            <span class="badge bg-dark border border-secondary font-monospace">#{{ loop.index }}</span>
+                                        </td>
+                                        <td>
+                                            <a href="{{ url_for('book_detail', book_id=book.id) }}" class="text-white fw-semibold text-decoration-none">
+                                                {{ book.title }}
+                                            </a>
+                                            <div class="text-muted small">by {{ book.author }}</div>
+                                        </td>
+                                        <td>
+                                            <span class="badge bg-secondary-subtle text-light border border-secondary">{{ book.genre }}</span>
+                                        </td>
+                                        <td class="text-end font-monospace text-primary fw-bold fs-6">
+                                            {{ borrow_count }} times
+                                        </td>
+                                    </tr>
+                                {% endfor %}
+                            </tbody>
+                        </table>
+                    </div>
+                {% else %}
+                    <p class="text-muted small text-center my-4">No borrowing transactions recorded yet.</p>
+                {% endif %}
+            </div>
+        </div>
+
+        <!-- Genre Distribution Chart -->
+        <div class="col-lg-5">
+            <div class="glass-card p-4 h-100 d-flex flex-column">
+                <h5 class="text-white fw-bold mb-3">
+                    <i class="bi bi-pie-chart-fill text-info me-2"></i> Catalog by University Department
+                </h5>
+                <div class="flex-grow-1 position-relative" style="min-height: 220px;">
+                    <canvas id="genreChart"></canvas>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Overdue Books Report -->
+    <div class="glass-card p-4 mb-4">
+        <div class="d-flex flex-column flex-md-row justify-content-between align-items-md-center gap-2 mb-3">
+            <div>
+                <h5 class="text-white fw-bold mb-0">
+                    <i class="bi bi-exclamation-octagon-fill text-danger me-2"></i> Overdue Loans Report
+                </h5>
+                <p class="text-muted small mb-0">Loans past the 14-day limit (৳10/day fine)</p>
+            </div>
+            <span class="badge badge-status-overdue fs-6">{{ overdue_transactions|length }} Overdue</span>
+        </div>
+
+        {% if overdue_transactions %}
+            <div class="table-responsive">
+                <table class="table table-glass align-middle mb-0">
+                    <thead>
+                        <tr>
+                            <th>Borrower / Contact</th>
+                            <th>Book Title</th>
+                            <th>Issue Date</th>
+                            <th>Due Date</th>
+                            <th>Days Late</th>
+                            <th>Calculated Fine</th>
+                            <th class="text-end">Actions</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for tx in overdue_transactions %}
+                            {% set fine = tx.calculate_fine(now) %}
+                            {% set days_late = (now - tx.due_date).days %}
+                            <tr>
+                                <td>
+                                    <div class="text-white fw-bold">{{ tx.user.name }}</div>
+                                    <div class="text-muted small font-monospace">{{ tx.user.email }}</div>
+                                </td>
+                                <td>
+                                    <a href="{{ url_for('book_detail', book_id=tx.book.id) }}" class="text-white text-decoration-none">
+                                        {{ tx.book.title }}
+                                    </a>
+                                </td>
+                                <td class="text-muted small font-monospace">{{ tx.issue_date.strftime('%b %d, %Y') }}</td>
+                                <td class="text-danger small font-monospace fw-bold">{{ tx.due_date.strftime('%b %d, %Y') }}</td>
+                                <td>
+                                    <span class="badge badge-status-overdue">
+                                        +{{ days_late }} days
+                                    </span>
+                                </td>
+                                <td class="font-monospace text-danger fw-bold fs-6">
+                                    {{ fine|currency }}
+                                </td>
+                                <td class="text-end">
+                                    <form method="POST" action="{{ url_for('return_book', transaction_id=tx.id) }}" class="d-inline">
+                                        <button type="submit" class="btn btn-sm btn-outline-danger" title="Process Immediate Return and Assess Fine">
+                                            <i class="bi bi-box-arrow-in-down-left me-1"></i> Process Return
+                                        </button>
+                                    </form>
+                                </td>
+                            </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        {% else %}
+            <div class="text-center p-4 text-muted">
+                <i class="bi bi-shield-check text-success fs-1 mb-2 d-block"></i>
+                <h6 class="text-white">Zero Overdue Loans</h6>
+                <p class="small mb-0">All borrowed titles are currently within their standard 14-day borrowing duration.</p>
+            </div>
+        {% endif %}
+    </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script id="genreLabelsData" type="application/json">{{ genre_labels|tojson }}</script>
+<script id="genreCountsData" type="application/json">{{ genre_counts|tojson }}</script>
+<script>
+document.addEventListener('DOMContentLoaded', () => {
+    const ctx = document.getElementById('genreChart');
+    const labelsEl = document.getElementById('genreLabelsData');
+    const countsEl = document.getElementById('genreCountsData');
+    if (ctx && labelsEl && countsEl) {
+        const labels = JSON.parse(labelsEl.textContent || '[]');
+        const data = JSON.parse(countsEl.textContent || '[]');
+
+        new Chart(ctx, {
+            type: 'doughnut',
+            data: {
+                labels: labels,
+                datasets: [{
+                    data: data,
+                    backgroundColor: [
+                        '#6366f1', '#8b5cf6', '#ec4899', '#3b82f6',
+                        '#10b981', '#f59e0b', '#06b6d4', '#84cc16',
+                        '#ef4444', '#14b8a6', '#f97316', '#a855f7',
+                        '#0ea5e9', '#22c55e', '#eab308', '#f43f5e',
+                        '#64748b', '#d946ef', '#2dd4bf'
+                    ],
+                    borderColor: 'rgba(15, 23, 42, 0.9)',
+                    borderWidth: 2
+                }]
+            },
+            options: {
+                responsive: true,
+                maintainAspectRatio: false,
+                plugins: {
+                    legend: {
+                        position: 'right',
+                        labels: {
+                            color: '#94a3b8',
+                            font: { family: 'Plus Jakarta Sans', size: 11 },
+                            boxWidth: 12
+                        }
+                    }
+                }
+            }
+        });
+    }
+});
+</script>
+{% endblock %}

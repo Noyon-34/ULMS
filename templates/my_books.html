@@ -1,0 +1,241 @@
+{% extends 'base.html' %}
+
+{% block title %}My Borrowings — Comilla University Library{% endblock %}
+
+{% block content %}
+<div class="container py-2">
+    <!-- User Profile Banner -->
+    <div class="glass-card p-4 mb-4" style="background: linear-gradient(135deg, rgba(30, 27, 75, 0.5) 0%, rgba(15, 23, 42, 0.8) 100%);">
+        <div class="d-flex flex-column flex-md-row justify-content-between align-items-md-center gap-3">
+            <div class="d-flex align-items-center gap-3">
+                <div class="brand-icon-box" style="width: 52px; height: 52px; font-size: 1.6rem;">
+                    <i class="bi bi-person-fill"></i>
+                </div>
+                <div>
+                    <div class="d-flex align-items-center gap-2">
+                        <h2 class="text-white fw-bold mb-0">{{ current_user.name }}</h2>
+                        <span class="badge badge-role-student text-uppercase">{{ current_user.role }}</span>
+                    </div>
+                    <div class="text-muted small mt-1">
+                        <span><i class="bi bi-envelope me-1"></i> {{ current_user.email }}</span>
+                        {% if current_user.student_id %}
+                            <span class="ms-3 font-monospace"><i class="bi bi-card-text me-1"></i> {{ current_user.student_id }}</span>
+                        {% endif %}
+                    </div>
+                </div>
+            </div>
+
+            <!-- Fines & Active Counter Summary -->
+            <div class="d-flex gap-3 text-center">
+                <div class="glass-card p-2 px-3 border-secondary">
+                    <span class="text-muted small d-block">Active Loans</span>
+                    <strong class="text-white fs-5">{{ active_loans|length }}</strong>
+                </div>
+                <div class="glass-card p-2 px-3 border-secondary">
+                    <span class="text-muted small d-block">Pending Fines</span>
+                    <strong class="{% if total_accrued_fines > 0 %}text-danger{% else %}text-success{% endif %} fs-5">
+                        {{ total_accrued_fines|currency }}
+                    </strong>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Active Loans Section -->
+    <div class="glass-card p-4 mb-5">
+        <div class="d-flex justify-content-between align-items-center mb-3">
+            <h4 class="text-white fw-bold mb-0">
+                <i class="bi bi-book-half text-primary me-2"></i> Currently Borrowed Books
+            </h4>
+            <span class="badge bg-secondary-subtle text-light border border-secondary">{{ active_loans|length }} Active</span>
+        </div>
+
+        {% if active_loans %}
+            <div class="table-responsive">
+                <table class="table table-glass align-middle mb-0">
+                    <thead>
+                        <tr>
+                            <th>Book Details</th>
+                            <th>Borrowed On</th>
+                            <th>Due Date</th>
+                            <th>Loan Status</th>
+                            <th>Current Fine</th>
+                            <th class="text-end">Actions</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for loan in active_loans %}
+                            {% set fine = loan.calculate_fine(now) %}
+                            {% set days_left = loan.days_remaining %}
+                            <tr>
+                                <td>
+                                    <div class="fw-bold text-white">
+                                        <a href="{{ url_for('book_detail', book_id=loan.book.id) }}" class="text-white text-decoration-none">
+                                            {{ loan.book.title }}
+                                        </a>
+                                    </div>
+                                    <div class="text-muted small">by {{ loan.book.author }} &bull; ISBN: {{ loan.book.isbn }}</div>
+                                </td>
+                                <td class="text-muted small font-monospace">
+                                    {{ loan.issue_date.strftime('%b %d, %Y') }}
+                                </td>
+                                <td class="font-monospace small">
+                                    <span class="{% if loan.is_overdue %}text-danger fw-bold{% else %}text-white{% endif %}">
+                                        {{ loan.due_date.strftime('%b %d, %Y') }}
+                                    </span>
+                                </td>
+                                <td>
+                                    {% if loan.is_overdue %}
+                                        <span class="badge badge-status-overdue">
+                                            <i class="bi bi-exclamation-triangle-fill me-1"></i> Overdue ({{ abs(days_left) }} days)
+                                        </span>
+                                    {% elif days_left <= 3 %}
+                                        <span class="badge bg-warning-subtle text-warning border border-warning-subtle">
+                                            <i class="bi bi-clock-history me-1"></i> Due Soon ({{ days_left }} days left)
+                                        </span>
+                                    {% else %}
+                                        <span class="badge badge-status-available">
+                                            <i class="bi bi-check-circle me-1"></i> Active ({{ days_left }} days left)
+                                        </span>
+                                    {% endif %}
+                                </td>
+                                <td>
+                                    {% if fine > 0 %}
+                                        <span class="text-danger fw-bold font-monospace">{{ fine|currency }}</span>
+                                    {% else %}
+                                        <span class="text-success small">$0.00</span>
+                                    {% endif %}
+                                </td>
+                                <td class="text-end">
+                                    <form method="POST" action="{{ url_for('return_book', transaction_id=loan.id) }}" class="d-inline">
+                                        <button type="submit" class="btn btn-sm btn-outline-glass">
+                                            <i class="bi bi-arrow-counterclockwise me-1"></i> Return Book
+                                        </button>
+                                    </form>
+                                </td>
+                            </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        {% else %}
+            <div class="p-4 text-center text-muted">
+                <i class="bi bi-check2-circle text-success fs-2 mb-2 d-block"></i>
+                <p class="mb-1 text-white">No active borrowings</p>
+                <p class="small mb-3">You have returned all borrowed items. Ready for something new?</p>
+                <a href="{{ url_for('books') }}" class="btn btn-sm btn-primary-gradient">Explore Catalog</a>
+            </div>
+        {% endif %}
+    </div>
+
+    <!-- Active Reservations & Borrowing History Tabs -->
+    <div class="glass-card p-4 my-4">
+        <ul class="nav nav-pills mb-3 border-bottom border-secondary pb-3" id="historyTab" role="tablist">
+            <li class="nav-item" role="presentation">
+                <button class="nav-link active text-white" id="history-tab" data-bs-toggle="pill" data-bs-target="#history" type="button" role="tab">
+                    <i class="bi bi-clock-history me-1"></i> Returned Loan History ({{ past_loans|length }})
+                </button>
+            </li>
+            <li class="nav-item" role="presentation">
+                <button class="nav-link text-white" id="reservations-tab" data-bs-toggle="pill" data-bs-target="#reservations" type="button" role="tab">
+                    <i class="bi bi-bookmark-star me-1"></i> Reservations ({{ reservations|length }})
+                </button>
+            </li>
+        </ul>
+
+        <div class="tab-content" id="historyTabContent">
+            <!-- Past Loans Tab -->
+            <div class="tab-pane fade show active" id="history" role="tabpanel">
+                {% if past_loans %}
+                    <div class="table-responsive">
+                        <table class="table table-glass align-middle mb-0">
+                            <thead>
+                                <tr>
+                                    <th>Book Title</th>
+                                    <th>Author</th>
+                                    <th>Issue Date</th>
+                                    <th>Returned On</th>
+                                    <th>Fine Paid</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                {% for loan in past_loans %}
+                                    <tr>
+                                        <td>
+                                            <a href="{{ url_for('book_detail', book_id=loan.book.id) }}" class="text-white text-decoration-none fw-semibold">
+                                                {{ loan.book.title }}
+                                            </a>
+                                        </td>
+                                        <td class="text-muted small">{{ loan.book.author }}</td>
+                                        <td class="text-muted small font-monospace">{{ loan.issue_date.strftime('%b %d, %Y') }}</td>
+                                        <td class="text-success small font-monospace">
+                                            {{ loan.return_date.strftime('%b %d, %Y') if loan.return_date else 'N/A' }}
+                                        </td>
+                                        <td class="font-monospace small">
+                                            {% if loan.fine_amount > 0 %}
+                                                <span class="text-warning">{{ loan.fine_amount|currency }}</span>
+                                            {% else %}
+                                                <span class="text-success">$0.00</span>
+                                            {% endif %}
+                                        </td>
+                                    </tr>
+                                {% endfor %}
+                            </tbody>
+                        </table>
+                    </div>
+                {% else %}
+                    <p class="text-muted small text-center my-3">No returned transactions in your history yet.</p>
+                {% endif %}
+            </div>
+
+            <!-- Reservations Tab -->
+            <div class="tab-pane fade" id="reservations" role="tabpanel">
+                {% if reservations %}
+                    <div class="table-responsive">
+                        <table class="table table-glass align-middle mb-0">
+                            <thead>
+                                <tr>
+                                    <th>Reserved Book</th>
+                                    <th>Reserved Date</th>
+                                    <th>Availability</th>
+                                    <th>Reservation Status</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                {% for res in reservations %}
+                                    <tr>
+                                        <td>
+                                            <a href="{{ url_for('book_detail', book_id=res.book.id) }}" class="text-white text-decoration-none fw-semibold">
+                                                {{ res.book.title }}
+                                            </a>
+                                        </td>
+                                        <td class="text-muted small font-monospace">{{ res.reserved_on.strftime('%b %d, %Y') }}</td>
+                                        <td>
+                                            {% if res.book.copies_available > 0 %}
+                                                <span class="badge badge-status-available">Available Now!</span>
+                                            {% else %}
+                                                <span class="badge badge-status-borrowed">0 Copies in stock</span>
+                                            {% endif %}
+                                        </td>
+                                        <td>
+                                            {% if res.status == 'fulfilled' %}
+                                                <span class="badge bg-success">Fulfilled</span>
+                                            {% elif res.status == 'pending' %}
+                                                <span class="badge bg-warning text-dark">Queued (Pending)</span>
+                                            {% else %}
+                                                <span class="badge bg-secondary">{{ res.status|title }}</span>
+                                            {% endif %}
+                                        </td>
+                                    </tr>
+                                {% endfor %}
+                            </tbody>
+                        </table>
+                    </div>
+                {% else %}
+                    <p class="text-muted small text-center my-3">You have no active reservations.</p>
+                {% endif %}
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

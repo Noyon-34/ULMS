@@ -1,0 +1,134 @@
+{% extends 'base.html' %}
+
+{% block title %}User Administration — Comilla University Library{% endblock %}
+
+{% block content %}
+<div class="container py-2">
+    <!-- Header -->
+    <div class="d-flex flex-column flex-md-row justify-content-between align-items-md-center gap-3 mb-4">
+        <div>
+            <h2 class="text-white fw-bold mb-1">User &amp; Role Administration</h2>
+            <p class="text-muted small mb-0">Manage university user accounts and role permissions</p>
+        </div>
+        <a href="{{ url_for('admin_dashboard') }}" class="btn btn-outline-glass">
+            <i class="bi bi-speedometer2 me-1"></i> Operations Dashboard
+        </a>
+    </div>
+
+    <!-- Create Librarian Account Card -->
+    <div class="glass-card p-4 mb-4">
+        <div class="d-flex align-items-center gap-2 mb-3">
+            <i class="bi bi-person-plus-fill text-info fs-5"></i>
+            <div>
+                <h5 class="text-white fw-bold mb-0">Create Librarian Account</h5>
+                <p class="text-muted small mb-0">Only the Administrator can create librarian accounts. Librarians can then sign in directly.</p>
+            </div>
+        </div>
+
+        <form method="POST" action="{{ url_for('create_librarian') }}" class="row g-3 align-items-end">
+            <div class="col-md-3">
+                <label for="lib_name" class="form-label text-muted small fw-semibold">Full Name <span class="text-danger">*</span></label>
+                <input type="text" class="form-control form-control-glass border-secondary" id="lib_name" name="name" placeholder="e.g. Ayesha Akter" required>
+            </div>
+            <div class="col-md-4">
+                <label for="lib_email" class="form-label text-muted small fw-semibold">Librarian Email <span class="text-danger">*</span></label>
+                <input type="email" class="form-control form-control-glass border-secondary" id="lib_email" name="email" placeholder="librarian@university.edu" required>
+            </div>
+            <div class="col-md-3">
+                <label for="lib_password" class="form-label text-muted small fw-semibold">Password <span class="text-danger">*</span></label>
+                <input type="password" class="form-control form-control-glass border-secondary" id="lib_password" name="password" placeholder="At least 6 characters" minlength="6" required>
+            </div>
+            <div class="col-md-2">
+                <button type="submit" class="btn btn-primary-gradient w-100 justify-content-center">
+                    <i class="bi bi-plus-circle me-1"></i> Create
+                </button>
+            </div>
+        </form>
+    </div>
+
+    <!-- Search Bar -->
+    <div class="glass-card p-3 mb-4">
+        <form method="GET" action="{{ url_for('admin_users') }}" class="row g-2 align-items-center">
+            <div class="col-md-10">
+                <div class="input-group">
+                    <span class="input-group-text bg-transparent border-secondary text-muted">
+                        <i class="bi bi-search"></i>
+                    </span>
+                    <input type="text" class="form-control form-control-glass border-secondary" name="q" value="{{ search }}" placeholder="Search by user name, email, or Student ID...">
+                </div>
+            </div>
+            <div class="col-md-2 d-flex gap-2">
+                <button type="submit" class="btn btn-primary-gradient w-100 justify-content-center">Search</button>
+                {% if search %}
+                    <a href="{{ url_for('admin_users') }}" class="btn btn-outline-glass"><i class="bi bi-x-lg"></i></a>
+                {% endif %}
+            </div>
+        </form>
+    </div>
+
+    <!-- Users Table -->
+    <div class="glass-card p-4">
+        <div class="table-responsive">
+            <table class="table table-glass align-middle mb-0">
+                <thead>
+                    <tr>
+                        <th>#ID</th>
+                        <th>User Profile</th>
+                        <th>Student ID</th>
+                        <th>Enrolled On</th>
+                        <th>Current Role</th>
+                        <th class="text-end">Manage Account</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for u in users %}
+                        <tr>
+                            <td class="font-monospace text-muted small">#{{ u.id }}</td>
+                            <td>
+                                <div class="text-white fw-bold">{{ u.name }}</div>
+                                <div class="text-muted small font-monospace">{{ u.email }}</div>
+                            </td>
+                            <td class="font-monospace small text-muted">
+                                {{ u.student_id or '—' }}
+                            </td>
+                            <td class="font-monospace text-muted small">
+                                {{ u.created_at.strftime('%b %d, %Y') if u.created_at else '—' }}
+                            </td>
+                            <td>
+                                <span class="badge badge-role-{{ u.role }} text-uppercase">
+                                    {{ u.role }}
+                                </span>
+                            </td>
+                            <td class="text-end">
+                                {% if u.role == 'admin' %}
+                                    <span class="badge bg-secondary-subtle text-muted border border-secondary">
+                                        <i class="bi bi-lock-fill me-1"></i> Primary Admin (Protected)
+                                    </span>
+                                {% else %}
+                                    <div class="d-inline-flex gap-2 align-items-center justify-content-end">
+                                        <form method="POST" action="{{ url_for('admin_users') }}" class="d-inline-flex gap-2 align-items-center">
+                                            <input type="hidden" name="user_id" value="{{ u.id }}">
+                                            <select name="role" class="form-select form-select-sm form-select-glass" style="width: 130px;">
+                                                <option value="student" {% if u.role == 'student' %}selected{% endif %}>Student</option>
+                                                <option value="librarian" {% if u.role == 'librarian' %}selected{% endif %}>Librarian</option>
+                                            </select>
+                                            <button type="submit" class="btn btn-sm btn-outline-glass">
+                                                Save
+                                            </button>
+                                        </form>
+                                        <form method="POST" action="{{ url_for('delete_user', user_id=u.id) }}" onsubmit="return confirm('Remove account {{ u.email }}?');" class="d-inline">
+                                            <button type="submit" class="btn btn-sm btn-outline-danger" title="Delete User">
+                                                <i class="bi bi-trash"></i>
+                                            </button>
+                                        </form>
+                                    </div>
+                                {% endif %}
+                            </td>
+                        </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </div>
+</div>
+{% endblock %}
